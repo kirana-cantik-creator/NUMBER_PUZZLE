@@ -24,7 +24,7 @@ function best(t,n,max=3e6){t=[...t];const d=(v,i)=>Math.abs((v-1)%n-i%n)+Math.ab
 if(typeof module!=='undefined')module.exports={best,goal,move,shuffle,solvable,solved,level,rng};
 if(typeof document!=='undefined')(()=>{
 /* ---------- data ---------- */
-const KEY='kirana-v1',fresh=()=>({lang:'id',theme:'pink',sfx:1,music:0,vol:.6,vib:1,anim:1,timer:1,level:1,done:{},best:{},daily:{},board:[],played:0,won:0,moves:0,secs:0,xp:0,coins:0,streak:0,tut:0,save:null,owned:{},skin:'std',frame:'std'});
+const KEY='kirana-v1',fresh=()=>({lang:'id',theme:'pink',sfx:1,music:0,vol:.6,vib:1,anim:1,timer:1,level:1,done:{},best:{},daily:{},board:[],played:0,won:0,moves:0,secs:0,xp:0,coins:0,streak:0,tut:0,save:null,owned:{},notes:[],voice:1,praise:['Semangat ya!','Kamu hebat!','Kamu pintar!','Masya Allah, keren!','Ayo, kamu pasti bisa!','Hai, aku Kirana. Yuk main!'].map(t=>({t,a:null})),skin:'std',frame:'std'});
 let D=fresh();try{Object.assign(D,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const $=q=>document.querySelector(q),app=$('#app'),modal=$('#modal');
@@ -48,7 +48,7 @@ const clock=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
 const today=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 const pages={
 home:()=>`<img class="logo" src="assets/icon-512.png" alt="Kirana Number Puzzle"><h1>KIRANA NUMBER PUZZLE</h1><div>⭐ Level ${1+(D.xp/500|0)} · ${D.xp} XP · 🪙 ${D.coins}</div>
-<div class="g">${D.save?btn('resume','▶ '+L('Lanjutkan','Continue'),'p'):''}${btn('go:levels','🗺️ Campaign (1000)','p')}${btn('go:sizes:classic','🧩 Classic')}${btn('go:sizes:time','⏱️ Time Challenge')}${btn('go:sizes:moves','👣 Move Challenge')}${btn('go:daily','📅 Daily Puzzle')}${btn('endless','♾️ Endless')}${btn('go:sizes:relax','🌸 Relax')}${btn('go:stats','🏆 '+L('Statistik','Stats'))}${btn('go:themes','🎨 '+L('Tema','Themes'))}${btn('go:settings','⚙️ '+L('Pengaturan','Settings'))}${btn('go:shop','🛍️ '+L('Toko','Shop'))}${btn('tutor','🎓 Tutorial')}${cap?btn('exit','🚪 '+L('Keluar','Exit')):''}${btn('go:about','💗 '+L('Tentang','About'))}</div>`,
+<div class="g">${D.save?btn('resume','▶ '+L('Lanjutkan','Continue'),'p'):''}${btn('go:levels','🗺️ Campaign (1000)','p')}${btn('go:sizes:classic','🧩 Classic')}${btn('go:sizes:time','⏱️ Time Challenge')}${btn('go:sizes:moves','👣 Move Challenge')}${btn('go:daily','📅 Daily Puzzle')}${btn('endless','♾️ Endless')}${btn('go:sizes:relax','🌸 Relax')}${btn('go:stats','🏆 '+L('Statistik','Stats'))}${btn('go:themes','🎨 '+L('Tema','Themes'))}${btn('go:settings','⚙️ '+L('Pengaturan','Settings'))}${btn('go:notes','📝 Catatan Kirana')}${btn('go:voices','🎤 Sapaan Kirana')}${btn('go:sync','☁️ Sinkron Gist')}${btn('go:info','ℹ️ Info & Pembaruan')}${btn('go:shop','🛍️ '+L('Toko','Shop'))}${btn('tutor','🎓 Tutorial')}${cap?btn('exit','🚪 '+L('Keluar','Exit')):''}${btn('go:about','💗 '+L('Tentang','About'))}</div>`,
 sizes:m=>head(L('Pilih ukuran papan','Choose board size'))+`<div class="g">${[3,4,5,6,7,8].map(n=>btn(`start:${m}:${n}`,`${n}×${n}<br>${['Beginner','Easy','Medium','Hard','Expert','Master'][n-3]}`,'p')).join('')}</div>`,
 levels:()=>head(`Level ${page*20+1}–${page*20+20}`)+`<div class="g g5">${Array.from({length:20},(_,i)=>{const n=page*20+i+1;return btn('lvl:'+n,n+'<br>'+('★'.repeat(D.done[n]||0)||'·'),D.done[n]?'p':'',n>D.level)}).join('')}</div><div class="g g3">${btn('pg:-1','◀','',!page)}${btn('pg:0',L('Level saya','My level'))}${btn('pg:1','▶','',page>=49)}</div>`,
 daily:()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth(),len=new Date(y,m+1,0).getDate();return head('📅 '+today())+`<div class="card g g5">${Array.from({length:len},(_,i)=>`<div>${i+1}<br>${D.daily[`${y}-${m+1}-${i+1}`]?'💖':'·'}</div>`).join('')}</div>${btn('daily',L('Mainkan hari ini','Play today'),'p')}`},
@@ -81,7 +81,7 @@ function win(){end();const g=G,stars=g.helped?1:g.moves<=g.par*1.2?3:g.moves<=g.
  D.won++;D.moves+=g.moves;D.secs+=g.time;D.xp+=g.helped?10:stars*g.n*10;D.coins+=g.helped?0:stars*5;
  if(!g.helped){const r=D.best[g.n]||{time:1e9,moves:1e9};D.best[g.n]={time:Math.min(r.time,g.time),moves:Math.min(r.moves,g.moves)};D.board=[...D.board,[score,g.n]].sort((a,b)=>b[0]-a[0]).slice(0,5);if(g.mode==='daily')D.daily[g.date]=1;if(g.mode==='endless')D.streak++}
  if(g.mode==='campaign'){D.done[g.lv]=Math.max(D.done[g.lv]||0,stars);D.level=Math.max(D.level,Math.min(1000,g.lv+1))}save();
- if(D.sfx)[523,659,784,1047].forEach((f,i)=>tone(f,.25,i*.12));
+ greet();if(D.sfx)[523,659,784,1047].forEach((f,i)=>tone(f,.25,i*.12));
  if(D.anim)for(let i=0;i<60;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${i*47},90%,60%);animation-delay:${Math.random()}s`;document.body.append(c);setTimeout(()=>c.remove(),3600)}
  dialog(`<h2>${L('Alhamdulillah, selesai!','You solved it!')} 🎉</h2><h1>${'⭐'.repeat(stars)}</h1><p>👣 ${g.moves} · ⏱ ${clock(g.time)}<br>${L('Skor','Score')}: ${score}</p><div class="g">${btn('next',g.mode==='daily'?L('Kalender','Calendar'):L('Lanjut','Next'),'p')}${btn('home','🏠')}</div>`)}
 function shorten(){const p=best(G.t,G.n,G.n===3?3e6:4e5);if(p&&p.length<=G.path.length)G.path=p.reverse()}
@@ -120,12 +120,47 @@ document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');p=
 document.addEventListener('pointerup',e=>{if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
  if(Math.hypot(dx,dy)<20){if(p.i>=0)slide(p.i)}else dir(Math.abs(dx)>Math.abs(dy)?(dx>0?'Right':'Left'):(dy>0?'Down':'Up'));p=null});
 function dir(d){if(!G||view!=='game')return;const n=G.n,b=G.t.indexOf(0),i=b+{Left:1,Right:-1,Up:n,Down:-n}[d];if(i>=0&&i<n*n)slide(i)}
-document.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){e.preventDefault();dir(e.key.slice(5))}});
+document.addEventListener('keydown',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName)&&e.key.startsWith('Arrow')){e.preventDefault();dir(e.key.slice(5))}});
 /* tombol kembali Android */
 addEventListener('popstate',()=>{if(view==='game'&&modal.hidden){history.pushState(1,'');act.pause()}else if(view!=='home'){home()}});
+/* ---------- catatan, sapaan, sinkron, pembaruan ---------- */
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2800)}
+let player,rec;
+function say(p){toast('💗 '+p.t);if(!D.sfx)return;try{player?.pause();if(p.a){player=new Audio(p.a);player.volume=D.vol;player.play().catch(()=>{})}else{const tts=window.Capacitor?.Plugins?.TextToSpeech;
+ if(tts)tts.speak({text:p.t,lang:'id-ID',pitch:1.3,volume:D.vol}).catch(()=>{});else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(p.t);u.lang='id-ID';u.pitch=1.3;u.volume=D.vol;speechSynthesis.cancel();speechSynthesis.speak(u)}}}catch(e){}}
+function greet(){if(D.voice&&D.praise.length)say(D.praise[Math.random()*D.praise.length|0])}
+document.addEventListener('click',()=>greet(),{once:true});
+async function record(i){if(rec){rec.stop();return}try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[],item=D.praise[i];rec=new MediaRecorder(st);rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const f=new FileReader();f.onload=()=>{item.a=f.result;rec=null;save();if(view==='voices')show('voices')};f.readAsDataURL(new Blob(parts,{type:rec.mimeType}))};
+ const r=rec;r.start();setTimeout(()=>{if(r.state==='recording')r.stop()},5000);toast('🔴 Merekam (maks. 5 detik). Ketuk ⏺ lagi untuk berhenti.')}catch(e){rec=null;toast('Mikrofon tidak bisa dipakai. Cek izin aplikasi.')}}
+pages.notes=()=>head('📝 Catatan Kirana')+`<textarea id="note" rows="4" maxlength="2000" placeholder="Tulis catatan..."></textarea>${btn('addnote','Simpan','p')}${D.notes.map((n,i)=>`<div class="card"><small>${esc(n.d)}</small><p class="txt">${esc(n.t)}</p>${btn('delnote:'+i,'🗑 Hapus')}</div>`).join('')}`;
+pages.voices=()=>head('🎤 Sapaan Kirana')+btn('voice','Sapaan: '+(D.voice?'ON':'OFF'),'p')+D.praise.map((p,i)=>`<div class="card"><input data-p="${i}" value="${esc(p.t)}" maxlength="80"><div class="g g5">${btn('play:'+i,'▶')}${btn('rec:'+i,'⏺')}${btn('unrec:'+i,'↺','',!p.a)}${btn('delp:'+i,'✖')}<small>${p.a?'Suara rekaman':'Suara HP'}</small></div></div>`).join('')+btn('addp','➕ Tambah sapaan');
+const gh=()=>{try{return JSON.parse(localStorage.getItem('kirana-gh'))||{}}catch(e){return{}}};
+pages.sync=()=>head('☁️ Sinkron GitHub Gist')+`<div class="card"><p>Tempel token GitHub yang hanya berizin <b>gist</b>. Token disimpan di HP ini saja.</p><input id="token" type="password" placeholder="Token" value="${esc(gh().token||'')}"><div class="g">${btn('up','⬆ Kirim data','p')}${btn('down','⬇ Ambil data')}</div>${btn('forget','Hapus token')}</div>`;
+async function api(url,token,method='GET',body){const r=await fetch(url,{method,cache:'no-store',headers:{Accept:'application/vnd.github+json',...(token&&{Authorization:'Bearer '+token})},body:body&&JSON.stringify(body)});if(!r.ok)throw Error(r.status);return r.json()}
+const FILE='kirana-save.json';
+async function sync(up){const c=gh();c.token=$('#token').value.trim();if(!c.token)return toast('Isi token dulu.');toast('Menghubungi GitHub...');
+ try{localStorage.setItem('kirana-gh',JSON.stringify(c));const found=(await api('https://api.github.com/gists?per_page=100',c.token)).find(g=>g.files[FILE]);
+ if(up){const files={[FILE]:{content:JSON.stringify(D)}};await api('https://api.github.com/gists'+(found?'/'+found.id:''),c.token,found?'PATCH':'POST',{description:'Kirana Number Puzzle',public:false,files});toast('Data terkirim ✅')}
+ else{if(!found)return toast('Belum ada data di Gist.');const f=(await api('https://api.github.com/gists/'+found.id,c.token)).files[FILE],data=f.truncated?await(await fetch(f.raw_url)).json():JSON.parse(f.content);
+  ask('Ganti data di HP ini dengan data dari Gist?',()=>{D=Object.assign(fresh(),data);apply();music();show('home')})}}catch(e){toast('Gagal ('+e.message+'). Cek token dan internet.')}}
+const VER=window.APP_VERSION||'2.0.0',REPO=window.APP_REPO||'';
+pages.info=()=>head('ℹ️ Informasi Game')+`<div class="card"><img class="logo" src="assets/icon-512.png" alt=""><h2>Kirana Number Puzzle</h2><p>Dibuat oleh<br><b>KIRANA CANTIK</b></p><p>Kritik dan saran<br>WhatsApp <b>085604987866</b></p>${btn('wa','💬 Kirim WhatsApp','p')}<p>Versi ${esc(VER)}</p>${btn('update','🔄 Cek pembaruan')}</div>`;
+async function update(silent){if(!REPO){if(!silent)toast('Cek pembaruan aktif pada hasil build GitHub.');return}
+ try{const rel=await api(`https://api.github.com/repos/${REPO}/releases/latest`),v=rel.tag_name.replace('v',''),newer=v.localeCompare(VER,undefined,{numeric:true})>0,apk=rel.assets.find(a=>a.name.endsWith('.apk'));
+ if(newer&&apk&&view!=='game')ask(`Versi ${esc(v)} tersedia. Unduh sekarang?`,()=>window.open(apk.browser_download_url,'_blank'));else if(!silent)toast(newer?'Ada versi baru.':'Sudah versi terbaru ✅')}catch(e){if(!silent)toast('Belum bisa cek pembaruan. Cek internet dan pastikan repository publik.')}}
+Object.assign(act,{addnote:()=>{const t=$('#note').value.trim();if(t){D.notes.unshift({t,d:new Date().toLocaleString('id-ID')});save();show('notes')}},
+delnote:i=>ask('Hapus catatan ini?',()=>{D.notes.splice(+i,1);save();show('notes')}),
+voice:()=>{D.voice=D.voice?0:1;save();show('voices')},play:i=>say(D.praise[i]),rec:i=>record(+i),unrec:i=>{D.praise[i].a=null;save();show('voices')},
+delp:i=>ask('Hapus sapaan ini?',()=>{D.praise.splice(+i,1);save();show('voices')}),addp:()=>{D.praise.push({t:'Kamu hebat!',a:null});save();show('voices')},
+up:()=>sync(true),down:()=>sync(false),forget:()=>{localStorage.removeItem('kirana-gh');show('sync')},
+wa:()=>window.open('https://wa.me/6285604987866','_blank'),update:()=>update()});
+document.addEventListener('change',e=>{const i=e.target.dataset.p;if(i!==undefined){D.praise[i].t=e.target.value;save()}});
+if(window.Capacitor)setTimeout(()=>update(true),4000);
 cap?.addListener('backButton',()=>{if(!modal.hidden){if(view==='game'&&G.over)home();else act.no()}else if(view==='game')act.pause();else if(view!=='home')home();else act.exit()});
 setInterval(()=>{if(view==='game'&&!paused&&!auto&&!document.hidden&&G){G.time++;info();keep();if(G.mode==='time'&&G.time>=limit()&&!G.helped)lose()}},1000);
 apply();music();
 app.innerHTML=`<img class="logo" src="assets/icon-512.png" alt=""><h2>Kirana Cantik</h2>`;setTimeout(()=>show('home'),1200);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+if(!window.Capacitor&&'serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js').catch(()=>{});
 })();

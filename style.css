@@ -29,3 +29,5 @@ button.p{background:linear-gradient(135deg,var(--a),var(--b));color:#fff}button:
 [data-b=wood] #board{background:repeating-linear-gradient(90deg,#a66a34 0 14px,#b9824a 14px 28px);border-color:#80491f}
 [data-b=flower] #board{background:radial-gradient(circle,#ff9ccc 18%,transparent 20%) 0 0/34px 34px,#ffeaf5;border-color:#ff8fc4}
 [data-b=night] #board{background:radial-gradient(#fff 1px,transparent 2px) 0 0/29px 29px,#171443;border-color:#4b3f9e}
+textarea,input:not([type=range]){width:100%;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--a);margin:6px 0;user-select:text}.txt{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:10;background:var(--a);color:#fff;padding:12px;border-radius:16px;font-weight:700}
