@@ -45,10 +45,12 @@ jobs:
         env:
           KUNCI: ${{ secrets.KUNCI_APK }}
         run: |
-          [ ${#KUNCI} -ge 12 ] || { echo "::error::Buat secret KUNCI_APK minimal 12 karakter"; exit 1; }
+          if [ -n "$KUNCI" ] && [ ${#KUNCI} -lt 6 ]; then echo "::error::KUNCI_APK minimal 6 karakter"; exit 1; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f kunci-apk.enc ]; then
+          if [ -z "$KUNCI" ]; then
+            echo "::warning::Tanpa KUNCI_APK: APK memakai kunci sementara, hapus aplikasi lama sebelum memasang versi baru"
+          elif [ -f kunci-apk.enc ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in kunci-apk.enc -out "$RUNNER_TEMP/kunci.jks" -pass env:KUNCI
           else
             keytool -genkeypair -keystore "$RUNNER_TEMP/kunci.jks" -alias kirana -keyalg RSA -keysize 2048 -validity 10000 -storepass:env KUNCI -keypass:env KUNCI -dname "CN=Kirana Cantik"
@@ -93,7 +95,12 @@ jobs:
         run: |
           (cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon)
           SIGNER=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
-          "$SIGNER" sign --ks "$RUNNER_TEMP/kunci.jks" --ks-key-alias kirana --ks-pass env:KUNCI --key-pass env:KUNCI --out Kirana-Puzzle.apk android/app/build/outputs/apk/debug/app-debug.apk
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          if [ -n "$KUNCI" ]; then
+            "$SIGNER" sign --ks "$RUNNER_TEMP/kunci.jks" --ks-key-alias kirana --ks-pass env:KUNCI --key-pass env:KUNCI --out Kirana-Puzzle.apk "$APK"
+          else
+            cp "$APK" Kirana-Puzzle.apk
+          fi
 
       - name: Terbitkan rilis untuk fitur pembaruan
         env:
